@@ -1,0 +1,29 @@
+# 默认启用 MaoFan 主题
+uci set luci.main.mediaurlbase='/luci-static/maofan'
+uci commit luci
+
+# 设置中国时区
+uci set system.@system[0].zonename='Asia/Shanghai'
+uci set system.@system[0].timezone='CST-8'
+uci commit system
+
+# 启用 EDMA 中断绑核服务
+/etc/init.d/smp_affinity enable
+
+# 关闭防火墙流卸载，避免绕过 dae 的 eBPF 钩子
+uci set firewall.@defaults[0].flow_offloading='0'
+uci set firewall.@defaults[0].flow_offloading_hw='0'
+uci commit firewall
+
+# 确保无线配置文件已生成，再将亚瑟 5G Wi-Fi 设为 CN 区域与 20dBm（避免高功率下速率受限）
+[ -s /etc/config/wireless ] || wifi config
+for radio in $(uci show wireless 2>/dev/null | grep "=wifi-device" | cut -d'.' -f2 | cut -d'=' -f1); do
+    uci set wireless.${radio}.country='CN'
+    band=$(uci -q get wireless.${radio}.band)
+    if [ "$band" = "5g" ]; then
+        uci set wireless.${radio}.txpower='20'
+    fi
+done
+uci commit wireless
+
+exit 0
