@@ -33,9 +33,9 @@ jobs:
             python3-pyelftools qemu-utils re2c rsync scons squashfs-tools subversion swig \
             texinfo uglifyjs upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd
 
-      - name: Clone ImmortalWrt (openwrt-25.12 mainline, no NSS)
+      - name: Clone ImmortalWrt (master, no NSS)
         run: |
-          git clone -b openwrt-25.12 --depth 1 --single-branch https://github.com/immortalwrt/immortalwrt.git openwrt
+          git clone -b master --depth 1 --single-branch https://github.com/immortalwrt/immortalwrt.git openwrt
 
       - name: Update feeds & apply DIY script
         run: |
@@ -65,7 +65,7 @@ jobs:
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: jdcloud-re-ss-01-immortalwrt2512-maofan
+          name: jdcloud-re-ss-01-immortalwrt-master-maofan
           path: |
             openwrt/bin/targets/qualcommax/ipq60xx/*jdcloud_re-ss-01*
             openwrt/.config
