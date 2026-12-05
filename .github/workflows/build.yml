@@ -50,6 +50,17 @@ jobs:
           cp ../configs/ax1800pro.config .config
           make defconfig
 
+      - name: Verify dae survived defconfig
+        run: |
+          cd openwrt
+          for sym in CONFIG_PACKAGE_dae CONFIG_PACKAGE_luci-app-dae CONFIG_KERNEL_DEBUG_INFO_BTF CONFIG_PACKAGE_kmod-sched-bpf CONFIG_PACKAGE_kmod-veth CONFIG_PACKAGE_kmod-xdp-sockets-diag; do
+            if ! grep -q "^${sym}=y" .config; then
+              echo "::error::${sym} was dropped by make defconfig - dae will be missing from firmware"
+              exit 1
+            fi
+          done
+          echo "dae check passed: dae, luci-app-dae, BTF and kmods all present in .config"
+
       - name: Download sources
         run: |
           cd openwrt
