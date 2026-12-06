@@ -145,3 +145,7 @@ uci commit wireless
 exit 0
 INIT
 chmod +x files/etc/uci-defaults/99-custom-init
+
+# 8. 切换 jdcloud_re-ss-01 为 LZMA 压缩 FIT 镜像（内核 + BTF 超出 6MB 分区，gzip 压不进；LZMA 通常省 15-20%）
+# 只改这一台设备，不动其他机型；FitImageLzma 已是 qualcommax 目标的既有选项
+sed -i '/^define Device\/jdcloud_re-ss-01$/,/^endef$/ s/\$(call Device\/FitImage)/$(call Device\/FitImageLzma)/' target/linux/qualcommax/image/ipq60xx.mk
