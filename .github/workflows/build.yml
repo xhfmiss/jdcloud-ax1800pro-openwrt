@@ -50,16 +50,43 @@ jobs:
           cp ../configs/ax1800pro.config .config
           make defconfig
 
-      - name: Verify dae survived defconfig
+      - name: Verify required & forbidden packages
         run: |
           cd openwrt
-          for sym in CONFIG_PACKAGE_dae CONFIG_PACKAGE_luci-app-dae CONFIG_KERNEL_DEBUG_INFO_BTF CONFIG_PACKAGE_kmod-sched-bpf CONFIG_PACKAGE_kmod-veth CONFIG_PACKAGE_kmod-xdp-sockets-diag; do
+          for sym in \
+            CONFIG_PACKAGE_dae \
+            CONFIG_PACKAGE_luci-app-dae \
+            CONFIG_KERNEL_DEBUG_INFO_BTF \
+            CONFIG_PACKAGE_kmod-sched-bpf \
+            CONFIG_PACKAGE_kmod-veth \
+            CONFIG_PACKAGE_kmod-xdp-sockets-diag \
+            CONFIG_PACKAGE_easytier \
+            CONFIG_PACKAGE_luci-app-easytier \
+            CONFIG_PACKAGE_maofan-data \
+            CONFIG_PACKAGE_luci-app-maofan \
+            CONFIG_PACKAGE_luci-theme-maofan \
+            CONFIG_PACKAGE_luci-app-ksmbd \
+            CONFIG_PACKAGE_zram-swap \
+            CONFIG_PACKAGE_kmod-tcp-bbr \
+            CONFIG_PACKAGE_luci-i18n-base-zh-cn; do
             if ! grep -q "^${sym}=y" .config; then
-              echo "::error::${sym} was dropped by make defconfig - dae will be missing from firmware"
+              echo "::error::Required symbol ${sym} was dropped by make defconfig"
               exit 1
             fi
           done
-          echo "dae check passed: dae, luci-app-dae, BTF and kmods all present in .config"
+          for bad in \
+            CONFIG_PACKAGE_collectd \
+            CONFIG_PACKAGE_vnstat2 \
+            CONFIG_PACKAGE_ntfs-3g \
+            CONFIG_PACKAGE_adguardhome \
+            CONFIG_PACKAGE_samba4-server \
+            CONFIG_PACKAGE_irqbalance; do
+            if grep -q "^${bad}=y" .config; then
+              echo "::error::Forbidden bloat package ${bad} is enabled"
+              exit 1
+            fi
+          done
+          echo "All required/forbidden package checks passed."
 
       - name: Download sources
         run: |
@@ -72,6 +99,17 @@ jobs:
         run: |
           cd openwrt
           make -j$(nproc) || make -j1 V=s
+
+
+      - name: Verify kernel size under 6MB limit
+        run: |
+          SYS=$(ls openwrt/bin/targets/qualcommax/ipq60xx/*jdcloud_re-ss-01*sysupgrade.bin | head -n1)
+          KSIZE=$(tar -xOf "$SYS" '*/kernel' | wc -c)
+          echo "Compiled kernel size: ${KSIZE} bytes (limit: 6291456 bytes)"
+          if [ "$KSIZE" -gt 6291456 ]; then
+            echo "::error::Kernel exceeds 6MB (6291456 bytes) partition limit!"
+            exit 1
+          fi
 
       - name: Upload firmware artifacts
         uses: actions/upload-artifact@v4
